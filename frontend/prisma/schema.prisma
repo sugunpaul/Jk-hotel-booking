@@ -1,0 +1,58 @@
+// JK Residency booking requests.
+// SQLite for local development. To move to Postgres: change `provider` below, point
+// DATABASE_URL at the server, swap the driver adapter in src/lib/server/db.ts, and run
+// `npm run db:migrate`. (MongoDB is not supported by Prisma 7: see README.)
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+  CANCELLED
+  CHECKED_IN
+  COMPLETED
+  NO_SHOW
+}
+
+model Room {
+  id         String    @id @default(cuid())
+  slug       String    @unique
+  name       String
+  /// Max guests per unit. Placeholder until the hotel confirms; not enforced on requests yet.
+  capacity   Int
+  /// Number of rooms of this category. Placeholder until the hotel confirms.
+  totalUnits Int
+  bookings   Booking[]
+}
+
+model Booking {
+  id         String        @id @default(cuid())
+  /// Guest-facing reference, e.g. JK-2026-0001.
+  reference  String        @unique
+  roomSlug   String
+  room       Room          @relation(fields: [roomSlug], references: [slug])
+  /// Calendar dates stored as UTC midnight.
+  checkIn    DateTime
+  checkOut   DateTime
+  roomsCount Int
+  adults     Int
+  children   Int           @default(0)
+  guestName  String
+  /// Normalised 10-digit Indian mobile number.
+  phone      String
+  email      String?
+  notes      String?
+  status     BookingStatus @default(PENDING)
+  createdAt  DateTime      @default(now())
+
+  @@index([status, checkIn])
+  @@index([phone])
+}

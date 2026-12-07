@@ -8,3 +8,8 @@ out/
 .DS_Store
 next-env.d.ts
 *.tsbuildinfo
+
+# Prisma (frontend)
+frontend/prisma/*.db
+frontend/prisma/*.db-journal
+frontend/src/generated/

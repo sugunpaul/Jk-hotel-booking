@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { MobileContactBar } from "@/components/MobileContactBar";
 import "../styles.css";
 
 // Pages set their own title and description; these are the fallbacks (e.g. for the 404 page).
@@ -15,7 +16,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        <MobileContactBar />
+      </body>
     </html>
   );
 }

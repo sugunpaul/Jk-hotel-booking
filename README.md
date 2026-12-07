@@ -3,21 +3,65 @@
 ## Website (`frontend/`)
 
 The public **JK Residency** website (Hyerpet, Chirala): Next.js 16 App Router, React 19, Tailwind CSS v4
-and shadcn/ui. It is a one-page site (header, hero, date search, about, rooms & suites, services,
-gallery, listing rating, contact, footer) plus 404 and error pages. It needs no backend or database.
+and shadcn/ui. Pages: home, a details page per room (`/rooms/[slug]`), the booking request flow
+(`/booking`, `/booking/success`, `/booking/status`), plus 404 and error pages. Booking requests are
+stored by the site's own API routes with Prisma (SQLite locally).
 
 ```bash
 cd frontend
-npm install
-npm run dev        # http://localhost:3000
+npm install                 # also runs `prisma generate`
+cp .env.example .env        # sets DATABASE_URL="file:./prisma/dev.db"
+npm run db:migrate          # create/upgrade the database
+npm run db:seed             # add the four room categories
+npm run dev                 # http://localhost:3000
 npm run build && npm start
-npm run lint
+npm run lint && npm run typecheck
 ```
+
+### Booking requests
+
+Rates are "on enquiry", so guests send a **request** and the hotel confirms by phone or WhatsApp.
+There is no payment and no instant confirmation, and there are no admin pages yet.
+
+| Route | What it does |
+| ----- | ------------ |
+| `/booking` | Request form: room, dates, rooms (1–5), adults (1–10), children (0–6), name, mobile, email, notes. Prefilled from `?room=&checkIn=&checkOut=&rooms=&adults=&children=` |
+| `POST /api/bookings` | Re-validates, saves as `PENDING`, returns `{ reference }` (e.g. `JK-2026-0001`). Honeypot field + 5 accepted requests per hour per IP |
+| `/booking/success?ref=` | Reference, stay summary (from this browser only), Call / WhatsApp / Home buttons |
+| `/booking/status` + `POST /api/bookings/status` | Guest enters reference **and** mobile number; nothing is shown unless both match. 20 lookups per hour per IP |
+
+Business rules live in `frontend/src/lib/booking/` (limits, statuses and their labels, Zod schema, nights,
+reference format) so a future admin panel can reuse them. Database access goes through
+`frontend/src/lib/server/booking-repository.ts` only.
+
+**Migrations and seeding**
+
+- Change `frontend/prisma/schema.prisma`, then run `npm run db:migrate` (creates a migration in
+  `prisma/migrations/` and regenerates the client). Commit the migration folder.
+- Production: `npm run db:deploy` applies committed migrations without prompting.
+- `npm run db:seed` upserts the four rooms; it is safe to re-run. Room `capacity` and `totalUnits`
+  are placeholders until the hotel confirms them; they are not enforced yet.
+- `npm run db:studio` opens Prisma Studio to view requests and change their status by hand.
+
+**Optional alerts to the hotel** (set in `frontend/.env`; each is skipped when unset):
+`TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`, or `RESEND_API_KEY` + `NOTIFY_EMAIL_TO` + `NOTIFY_EMAIL_FROM`.
+`NEXT_PUBLIC_HOTEL_WHATSAPP` sets the number used by the WhatsApp buttons (digits, with country code).
+
+**Switching databases**
+
+- Postgres: set `provider = "postgresql"` in `schema.prisma`, install `@prisma/adapter-pg`, use `PrismaPg`
+  in `src/lib/server/prisma-client.ts`, point `DATABASE_URL` at the server and run `npm run db:migrate`.
+- MongoDB: Prisma 7 does not support MongoDB. Write a new `BookingRepository` (same three methods) with the
+  `mongodb` driver or Mongoose, and return it from `getBookingRepository()`. The pages and API routes stay
+  unchanged. Keep a unique index on `reference`.
+
+The rate limiter keeps its counters in memory, which suits one server process. With several instances,
+move the counters to Redis or the database.
 
 - Page content lives in `frontend/src/components/HomePage.tsx`; the design in `frontend/src/styles.css`.
 - Images are in `frontend/src/assets/`. The room images are AI-generated illustrations and are labelled
   as such on the page; the entrance and exterior photos come from the local business listing.
-- "Check availability" validates the dates and asks guests to call: no room inventory is published online.
+- "Check availability" and the room cards' "Book now" open `/booking` with the guest's choices filled in.
 - `NEXT_PUBLIC_API_URL` in `frontend/.env.*` is not used by the website.
 
 ## Booking API (`backend/`, optional, not used by the website)

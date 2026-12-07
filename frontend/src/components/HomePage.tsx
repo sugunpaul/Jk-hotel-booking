@@ -1,56 +1,26 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, BedDouble, CalendarDays, Check, Clock3, MapPin, Menu, Phone, Sparkles, Users, X } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock3, MapPin, Phone, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import heroRoomImage from "@/assets/jk-residency-hero.webp";
-import deluxeRoomImage from "@/assets/jk-room-deluxe.webp";
-import executiveRoomImage from "@/assets/jk-room-executive.webp";
-import premiumRoomImage from "@/assets/jk-room-premium.webp";
+import { GuestReviews } from "@/components/GuestReviews";
+import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { useToday } from "@/hooks/use-today";
+import { bookingHref } from "@/lib/booking/links";
+import { HOTEL_PHONE, heroRoom, roomCategories, roomHref } from "@/lib/rooms";
 import exterior from "@/assets/jk-residency-exterior.jpg";
 import entrance from "@/assets/jk-residency-entry.jpg";
 
-// Static imports resolve to image metadata in Next.js; the page keeps its plain <img> markup.
-const heroRoom = heroRoomImage.src;
-const deluxeRoom = deluxeRoomImage.src;
-const executiveRoom = executiveRoomImage.src;
-const premiumRoom = premiumRoomImage.src;
-
-// The page is prerendered, so "today" must come from the visitor's clock, not the build
-// machine's. The server snapshot is empty and hydration then fills in the real date.
-const noopSubscribe = () => () => {};
-function useToday() {
-  return useSyncExternalStore(noopSubscribe, () => new Date().toISOString().slice(0, 10), () => "");
-}
-
-const roomCategories = [
-  {
-    title: "Deluxe Room",
-    image: deluxeRoom,
-    description: "A confirmed room category at JK Residency. Ask the hotel team to confirm its current bed setup, facilities, and nightly rate.",
-  },
-  {
-    title: "Executive Room",
-    image: executiveRoom,
-    description: "One of JK Residency’s confirmed categories. Enquire for the current layout, included facilities, and rate for your dates.",
-  },
-  {
-    title: "Premium Room",
-    image: premiumRoom,
-    description: "A confirmed room category. Contact the property for verified room details, amenities, and current pricing.",
-  },
-  {
-    title: "Family Suite",
-    image: heroRoom,
-    description: "A confirmed JK Residency category. Please enquire for its current layout, guest capacity, included facilities, and rate.",
-  },
-] as const;
-
-const listedHotelServices = ["Language assistance", "Wake-up calls", "24-hour concierge"];
+// Google Maps embed (no API key needed), searched by the hotel's listed address.
+const MAP_QUERY = "JK Residency, Vidya College Road, Hyerpet, Chirala 523155";
+const MAP_EMBED_URL = `https://maps.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&hl=en&z=17&output=embed`;
+const MAP_DIRECTIONS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(MAP_QUERY)}`;
 
 export function HomePage() {
+  const router = useRouter();
   const today = useToday();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState("2");
@@ -58,39 +28,23 @@ export function HomePage() {
   const [roomCategory, setRoomCategory] = useState("Any room category");
   const [availabilityMessage, setAvailabilityMessage] = useState("");
 
+  // Carries whatever the guest already entered in "Find your dates" to the booking page.
+  function bookingQuery() {
+    return { checkIn, checkOut, adults: guests, rooms };
+  }
+
   function searchAvailability() {
-    if (!checkIn || !checkOut || new Date(checkOut) <= new Date(checkIn)) {
-      setAvailabilityMessage("Choose a valid check-in and check-out date.");
+    if (checkIn && checkOut && checkOut <= checkIn) {
+      setAvailabilityMessage("Check-out must be after check-in.");
       return;
     }
-    setAvailabilityMessage("Online room inventory is not yet published. Call the listed number to confirm availability.");
+    const room = roomCategories.find((r) => r.title === roomCategory);
+    router.push(bookingHref({ room: room?.slug, ...bookingQuery() }));
   }
-
-  function chooseRoomCategory(category: string) {
-    setRoomCategory(category);
-    setAvailabilityMessage("");
-  }
-
-  const links = [
-    ["About", "#about"], ["Rooms", "#rooms"], ["Amenities", "#amenities"], ["Gallery", "#gallery"], ["Contact", "#contact"],
-  ];
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <header className="site-header">
-        <a className="brand-lockup" href="#home" aria-label="JK Residency home">
-          <span className="brand-mark">JK</span>
-          <span><strong>JK RESIDENCY</strong><small>Your Comfort, Our Priority</small></span>
-        </a>
-        <nav className="desktop-nav" aria-label="Main navigation">
-          {links.map(([label, href]) => <a key={href} href={href}>{label}</a>)}
-        </nav>
-        <Button asChild className="header-book"><a href="#booking">Enquire now <ArrowUpRight /></a></Button>
-        <Button variant="ghost" size="icon" className="menu-toggle" aria-label={menuOpen ? "Close menu" : "Open menu"} onClick={() => setMenuOpen(!menuOpen)}>
-          {menuOpen ? <X /> : <Menu />}
-        </Button>
-      </header>
-      {menuOpen && <nav className="mobile-nav" aria-label="Mobile navigation">{links.map(([label, href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>)}<a className="mobile-book" href="#booking" onClick={() => setMenuOpen(false)}>Enquire now <ArrowRight /></a></nav>}
+      <SiteHeader onHome />
 
       <section id="home" className="hero">
         <img className="hero-photo" src={heroRoom} alt="AI-generated illustrative guest-room image; not a photograph of JK Residency" fetchPriority="high" />
@@ -128,27 +82,23 @@ export function HomePage() {
         <div className="room-grid">
           {roomCategories.map((room, index) => (
             <article className="room-card" key={room.title}>
-              <div className="room-image-wrap">
+              <Link className="room-image-wrap" href={roomHref(room.slug)} aria-label={`View details for ${room.title}`}>
                 <img src={room.image} alt={`Illustrative AI-generated room image for ${room.title}; not actual JK Residency photography`} loading="lazy" />
                 <span className="image-disclaimer">Illustrative image</span>
                 <span className="room-index">0{index + 1}</span>
-              </div>
+                <span className="room-image-hint">View details <ArrowUpRight aria-hidden="true" /></span>
+              </Link>
               <div className="room-card-body">
-                <div className="room-title-row">
-                  <div><p className="room-kicker">CONFIRMED CATEGORY</p><h3>{room.title}</h3></div>
-                  <div className="room-rate"><span>NIGHTLY RATE</span><strong>On enquiry</strong></div>
-                </div>
+                <p className="room-kicker">CONFIRMED CATEGORY</p>
+                <h3>{room.title}</h3>
                 <p className="room-description">{room.description}</p>
-                <div className="room-specs">
-                  <span><BedDouble aria-hidden="true" /><span>Bed setup<strong>Confirm details</strong></span></span>
-                  <span><Users aria-hidden="true" /><span>Guest capacity<strong>Confirm details</strong></span></span>
-                  <span><Sparkles aria-hidden="true" /><span>Room amenities<strong>Ask the hotel</strong></span></span>
+                <div className="room-card-footer">
+                  <div className="room-card-meta">
+                    <div className="room-rate"><span>NIGHTLY RATE</span><strong>On enquiry</strong></div>
+                    <Link className="text-link room-details-link" href={roomHref(room.slug)}>Details <ArrowRight aria-hidden="true" /></Link>
+                  </div>
+                  <Button asChild className="gold-button room-book"><Link href={bookingHref({ room: room.slug, ...bookingQuery() })}>Book now <ArrowRight aria-hidden="true" /></Link></Button>
                 </div>
-                <div className="room-services">
-                  <span className="service-label">PROPERTY SERVICES LISTED</span>
-                  <div className="service-tags">{listedHotelServices.map((service) => <span key={service}>{service}</span>)}</div>
-                </div>
-                <Button asChild className="gold-button room-book"><a href="#booking" onClick={() => chooseRoomCategory(room.title)}>Check dates <ArrowRight /></a></Button>
               </div>
             </article>
           ))}
@@ -164,13 +114,31 @@ export function HomePage() {
         <div className="gallery-grid"><figure className="gallery-large"><img src={exterior.src} alt="Exterior of JK Residency" loading="lazy" /><figcaption>JK Residency · Hyerpet</figcaption></figure><figure><img src={entrance.src} alt="Property entrance shown in the listing" loading="lazy" /><figcaption>Property entrance · Chirala</figcaption></figure></div>
       </section>
 
-      <section className="rating-strip"><div className="rating-number">4.4<span>/5</span></div><div><strong>Rated by guests on Justdial</strong><p>7 ratings · See the <a href="https://www.justdial.com/Chirala/JK-Residency-Opp-Street-To-Hdfc-Bank-Hyerpet/99" target="_blank" rel="noreferrer">original listing <ArrowUpRight size={14} /></a></p></div><span className="rating-label">LISTING RATING</span></section>
-
-      <section id="contact" className="contact-section">
-        <div className="section contact-inner"><div><p className="eyebrow">PLAN A VISIT</p><h2>We’ll help you<br /><em>find your way.</em></h2><p>Contact details shown on the local business listing. Please confirm availability and policies directly with the property.</p></div><div className="contact-details"><div className="contact-row"><MapPin /><div><span>ADDRESS</span><strong>Paparajuthota, Vidya College Road,<br />Hyerpet, Chirala – 523155</strong><small>Opposite street to HDFC Bank</small></div></div><div className="contact-row"><Phone /><div><span>LISTING CONTACT</span><a href="tel:08050848510">08050848510</a></div></div><Button asChild variant="outline" className="directions-button"><a href="https://www.google.com/maps/search/?api=1&query=JK+Residency+Vidya+College+Road+Hyerpet+Chirala" target="_blank" rel="noreferrer">Get directions <ArrowUpRight /></a></Button></div></div>
+      <section className="map-band" aria-label="JK Residency on the map">
+        <iframe
+          className="map-frame"
+          title="Map showing JK Residency, Vidya College Road, Hyerpet, Chirala"
+          src={MAP_EMBED_URL}
+          loading="lazy"
+          referrerPolicy="no-referrer-when-downgrade"
+          allowFullScreen
+        />
+        <div className="map-card">
+          <p className="eyebrow dark-eyebrow"><span /> FIND US</p>
+          <h3>JK Residency</h3>
+          <p>Paparajuthota, Vidya College Road,<br />Hyerpet, Chirala – 523155</p>
+          <small>Opposite street to HDFC Bank</small>
+          <a className="text-link" href={MAP_DIRECTIONS_URL} target="_blank" rel="noreferrer">Get directions <ArrowUpRight /></a>
+        </div>
       </section>
 
-      <footer className="site-footer"><div className="footer-top"><a className="brand-lockup footer-brand" href="#home"><span className="brand-mark">JK</span><span><strong>JK RESIDENCY</strong><small>Your Comfort, Our Priority</small></span></a><p>Comfortable accommodation in Hyerpet, Chirala.</p><a className="footer-phone" href="tel:08050848510"><Phone size={15} /> 08050848510</a></div><div className="footer-bottom"><span>© 2026 JK Residency. All Rights Reserved.</span><span>Room details and hotel policies should be confirmed directly with the property.</span><a href="https://www.justdial.com/Chirala/JK-Residency-Opp-Street-To-Hdfc-Bank-Hyerpet/99" target="_blank" rel="noreferrer">Local listing <ArrowUpRight size={13} /></a></div></footer>
+      <GuestReviews />
+
+      <section id="contact" className="contact-section">
+        <div className="section contact-inner"><div><p className="eyebrow">PLAN A VISIT</p><h2>We’ll help you<br /><em>find your way.</em></h2><p>Contact details shown on the local business listing. Please confirm availability and policies directly with the property.</p></div><div className="contact-details"><div className="contact-row"><MapPin /><div><span>ADDRESS</span><strong>Paparajuthota, Vidya College Road,<br />Hyerpet, Chirala – 523155</strong><small>Opposite street to HDFC Bank</small></div></div><div className="contact-row"><Phone /><div><span>LISTING CONTACT</span><a href={`tel:${HOTEL_PHONE}`}>{HOTEL_PHONE}</a></div></div><Button asChild variant="outline" className="directions-button"><a href="https://www.google.com/maps/search/?api=1&query=JK+Residency+Vidya+College+Road+Hyerpet+Chirala" target="_blank" rel="noreferrer">Get directions <ArrowUpRight /></a></Button></div></div>
+      </section>
+
+      <SiteFooter />
     </main>
   );
 }
