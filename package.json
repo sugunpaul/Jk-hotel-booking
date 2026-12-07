@@ -1,0 +1,17 @@
+{
+  "name": "jk-hotel-booking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JK Hotel Booking - MERN stack (MongoDB, Express, React/Next.js, Node) with TypeScript",
+  "scripts": {
+    "install:all": "npm install && npm install --prefix backend && npm install --prefix frontend",
+    "dev": "concurrently -n api,web -c blue,green \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "build": "npm run build --prefix backend && npm run build --prefix frontend",
+    "seed": "npm run seed --prefix backend"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
