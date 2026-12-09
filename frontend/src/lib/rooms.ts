@@ -44,7 +44,7 @@ export const roomCategories: RoomCategory[] = [
 
 export const heroRoom = heroRoomImage.src;
 
-export const listedHotelServices = ["Language assistance", "Wake-up calls", "24-hour concierge"];
+export const listedHotelServices = ["Free Wi-Fi", "Spacious parking", "Hot water 24/7", "24-hour concierge", "Wake-up calls", "Language assistance"];
 
 export function getRoom(slug: string) {
   return roomCategories.find((room) => room.slug === slug);

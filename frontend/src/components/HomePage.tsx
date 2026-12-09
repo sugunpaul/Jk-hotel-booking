@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Check, Clock3, MapPin, Phone, Sparkles, Users } from "lucide-react";
+import { AlarmClock, ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Check, ConciergeBell, Languages, MapPin, Phone, ShowerHead, SquareParking, Wifi, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GuestReviews } from "@/components/GuestReviews";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
@@ -17,6 +17,15 @@ import entrance from "@/assets/jk-residency-entry.jpg";
 const MAP_QUERY = "JK Residency, Vidya College Road, Hyerpet, Chirala 523155";
 const MAP_EMBED_URL = `https://maps.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&hl=en&z=17&output=embed`;
 const MAP_DIRECTIONS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(MAP_QUERY)}`;
+
+const AMENITIES: { icon: LucideIcon; title: string; text: string; tag?: string }[] = [
+  { icon: Wifi, title: "Free Wi-Fi", text: "Stay connected during your stay at no extra charge.", tag: "Free" },
+  { icon: SquareParking, title: "Spacious parking", text: "Plenty of room to park your vehicle while you stay." },
+  { icon: ShowerHead, title: "Hot water 24/7", text: "Hot water available round the clock, whenever you need it.", tag: "24/7" },
+  { icon: ConciergeBell, title: "24-hour help desk", text: "Our team is at the desk day and night to help you." },
+  { icon: AlarmClock, title: "Wake-up calls", text: "Ask the front desk for a call at the time you need." },
+  { icon: Languages, title: "Language assistance", text: "Help communicating comfortably during your visit." },
+];
 
 export function HomePage() {
   const router = useRouter();
@@ -106,7 +115,24 @@ export function HomePage() {
       </section>
 
       <section id="amenities" className="amenities-band">
-        <div className="section amenities-inner"><div className="section-heading amenity-heading"><div><p className="eyebrow">THOUGHTFUL SERVICE</p><h2>Here to help.</h2></div><p>Services listed for JK Residency in Chirala.</p></div><div className="amenity-list"><div><span><Sparkles /></span><p>Language assistance</p></div><div><span><Clock3 /></span><p>Wake-up calls</p></div><div><span><Users /></span><p>24-hour concierge / help desk</p></div></div></div>
+        <div className="section amenities-inner">
+          <div className="section-heading amenity-heading">
+            <div><p className="eyebrow">AMENITIES &amp; SERVICES</p><h2>Here to help.</h2></div>
+            <p>Everyday comforts and attentive service for a relaxed stay in Chirala.</p>
+          </div>
+          <ul className="amenity-grid">
+            {AMENITIES.map(({ icon: Icon, title, text, tag }, index) => (
+              <li className="amenity-card" key={title}>
+                <div className="amenity-card-top">
+                  <span className="amenity-icon"><Icon aria-hidden="true" /></span>
+                  {tag ? <span className="amenity-tag">{tag}</span> : <span className="amenity-index">0{index + 1}</span>}
+                </div>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       <section id="gallery" className="section gallery-section">
